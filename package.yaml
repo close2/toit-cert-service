@@ -1,0 +1,4 @@
+name: cert-service
+description: Shared Toit inter-container IPC service contract and client for LAN HTTPS certificates.
+environment:
+  sdk: ^2.0.0

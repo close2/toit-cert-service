@@ -1,0 +1,6 @@
+sdk: ^2.0.0
+prefixes:
+  cert-service: toit-cert-service
+packages:
+  toit-cert-service:
+    path: ..

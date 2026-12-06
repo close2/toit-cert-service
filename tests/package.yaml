@@ -1,0 +1,3 @@
+dependencies:
+  cert-service:
+    path: ..
