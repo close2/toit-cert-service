@@ -249,9 +249,11 @@ abstract class CertificateServiceProviderBase extends services.ServiceProvider
 
     failures := 0
     while not closed_:
+      // Reset the flag before looking at the configuration, so that a wake-up
+      // that arrives from here on isn't lost.
+      woken_ = false
       if not is-configured:
         set-background-state_ true
-        woken_ = false
         wake-signal_.wait: closed_ or woken_
         continue
 
@@ -330,7 +332,6 @@ abstract class CertificateServiceProviderBase extends services.ServiceProvider
 
   sleep-until-wake_ duration/Duration -> none:
     set-background-state_ true
-    woken_ = false
     catch --unwind=(: it != DEADLINE-EXCEEDED-ERROR):
       with-timeout duration:
         wake-signal_.wait: closed_ or woken_
