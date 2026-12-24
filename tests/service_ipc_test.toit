@@ -37,6 +37,7 @@ class MockCertProvider extends CertificateServiceProviderBase:
 main:
   test-unconfigured-wait-and-watch
   test-cross-process-rpc
+  test-configure-during-sync
   print "service_ipc_test passed!"
 
 test-unconfigured-wait-and-watch:
@@ -107,3 +108,32 @@ test-cross-process-rpc:
   sub.close
   main-client.close
   provider.stop --wait
+
+/** A provider whose first sync is slow, so that $apply-config is called while it runs. */
+class SlowCertProvider extends MockCertProvider:
+  syncing/monitor.Latch := monitor.Latch
+  second-sync/monitor.Latch := monitor.Latch
+
+  constructor:
+    super --configured
+
+  perform-sync --force-renew/bool=false -> CertificateInfo:
+    if not syncing.has-value:
+      syncing.set true
+      sleep --ms=100
+    else if not second-sync.has-value:
+      second-sync.set true
+    return super --force-renew=force-renew
+
+test-configure-during-sync:
+  provider := SlowCertProvider
+  task:: provider.run-daemon --check-interval=(Duration --s=60)
+  provider.syncing.get
+  client := (CertificateServiceClient).open
+  try:
+    // The new configuration must be used without waiting for the next check.
+    client.configure { "ready": true }
+    with-timeout --ms=2_000: provider.second-sync.get
+  finally:
+    client.close
+    provider.stop --wait
